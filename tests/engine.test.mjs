@@ -1,0 +1,27 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
+import * as E from '../sift/engine.js';
+const ds=(t)=>E.buildDataset(E.parseText(t),'t');
+const S=ds(fs.readFileSync(new URL('../sift/sample.csv',import.meta.url),'utf8'));
+test('numbers',()=>{for(const [a,b] of [['$1,234.50',1234.5],['(20)',-20],['12%',12],['1.2M',1.2e6],['−5',-5],['1,234[3]',1234],['12,34,567',1234567],['abc',null],['1-2',null],['$-5',-5],['-$5',-5]]) assert.equal(E.parseNumber(a),b,a);
+ const e=ds('a;b\nx;1.234,50\ny;2,5\nz;3,1');assert.deepEqual(e.columns[1].values,[1234.5,2.5,3.1]);});
+test('dates',()=>{const d=ds('d,v\n13/02/2024,1\n01/03/2024,2');assert.equal(E.fmtDate(d.columns[0].values[1]),'Mar 1, 2024');
+ assert.equal(ds('d,v\n01/02/2024,1\n02/03/2024,2').notes.length,1);assert.equal(E.parseDate('2024-02-31'),null);assert.equal(E.parseDate('March of 2024'),null);assert.equal(E.fmtDate(E.parseDate('5 Jan 2024')),'Jan 5, 2024');});
+test('csv quoting, totals, zips, no header',()=>{const d=ds('name,zip,v\n"a, ""b""",01234,1\nc,02345,2\nd,03456,3\nTotal,,6\n');assert.equal(d.rowCount,3);assert.equal(d.columns[0].raw[0],'a, "b"');assert.notEqual(d.columns[1].type,'number');
+ assert.equal(ds('1,2\n3,4\n5,7').rowCount,3);});
+test('json',()=>{const d=ds('{"items":[{"a":1,"b":{"c":2}},{"a":3,"z":1}]}');assert.deepEqual(d.columns.map(c=>c.name),['a','b.c','z']);});
+test('sample matches an independent total',()=>{const rows=fs.readFileSync(new URL('../sift/sample.csv',import.meta.url),'utf8').trim().split('\n').slice(1);
+ let west=0,all=0;for(const r of rows){const v=+r.match(/\$([\d,.]+)"?,\d*$/)[1].replace(/,/g,'');all+=v;if(r.includes(',West,'))west+=v;}
+ const r=E.runQuery(S,{measure:'Revenue',by:'Region'});assert.ok(Math.abs(r.total-all)<.01);assert.ok(Math.abs(r.items.find(i=>i.label==='West').value-west)<.01);
+ const o=E.findings(S).find(f=>f.kind==='odd'&&/units/.test(f.text));assert.ok(o.rows.includes(311));});
+test('ask',()=>{const a=(t)=>E.ask(S,t);
+ let q=a('top 3 products by revenue');assert.deepEqual([q.by,q.measure,q.limit],['Product','Revenue',3]);
+ q=a('which region has the highest revenue');assert.deepEqual([q.by,q.measure],['Region','Revenue']);assert.equal(q.agg,undefined);
+ q=a('average unit price by channel');assert.deepEqual([q.by,q.measure,q.agg],['Channel','Unit price','avg']);
+ q=a('revenue over time in West');assert.deepEqual([q.by,q.filter.value],['Date','West']);
+ q=a('how many orders by region');assert.deepEqual([q.by,q.measure],['Region',null]);
+ assert.equal(a('units vs revenue').kind,'scatter');assert.equal(a('lowest revenue by region').order,'asc');assert.equal(a('tell me a joke'),null);});
+test('odd shapes do not crash',()=>{for(const t of ['a,b\n1,','a\nx\ny','a,b\nx,5\ny,5\nz,5','x,y\n-1,-2\n-3,-4\n-5,-9']){const d=ds(t);for(const f of E.findings(d))if(f.q)E.headline(E.runQuery(d,f.q));E.suggestions(d);E.summaryText(d,[]);for(const c of E.numbers(d))E.runQuery(d,{measure:c.name,kind:'spread'});}});
+test('print',()=>{console.log(E.summaryText(S,E.findings(S)));});
+test('typed numbers',()=>{const n=(t)=>E.buildDataset(E.parseLoose(t),'x').columns.map(c=>c.values);
+ assert.deepEqual(n('12, 45, 78'),[[12,45,78]]);assert.deepEqual(n('5 9 7'),[[5,9,7]]);assert.deepEqual(n('5\n9\n\n7'),[[5,9,7]]);assert.deepEqual(n('1,200 3,400'),[[1200,3400]]);assert.deepEqual(n('12,45,780'),[[12,45,780]]);
+ const d=E.buildDataset(E.parseLoose('Month, Sales\nJan 2026, 120\nFeb 2026, 145\nMar 2026, 190'),'x');assert.deepEqual(d.columns.map(c=>c.type),['date','number']);});

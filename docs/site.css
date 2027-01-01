@@ -1,0 +1,32 @@
+/* Website look, on top of the extension's panel.css */
+:root[data-theme="light"] { color-scheme: light; --page: #fff; --surface: #fff; --ink: #191919; --soft: #666; --grid: #e7e7e7; --axis: #c2c2c2; --mark: #257de0; --wash: #257de01a; --strong: #191919; --on-strong: #fff; }
+:root[data-theme="dark"] { color-scheme: dark; --page: #0b0b0b; --surface: #191919; --ink: #efefef; --soft: #9c9c9c; --grid: #303030; --axis: #474747; --mark: #338ced; --wash: #338ced1a; --strong: #efefef; --on-strong: #191919; }
+:root { --band: #1749a8; --pop: #ffd84d; }
+@media (prefers-color-scheme: light) { :root { --page: #fff; } }
+body.site { font-size: 16px; overflow-x: clip; }
+.site button, .site select, .site input { min-height: 44px; font-size: 16px; }
+.site #start { background: var(--band); color: #fff; }
+.wrap, .site main { max-width: 1160px; margin: auto; padding: 40px 24px; }
+.wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+.site .brand { font: 800 22px 'Red Hat Display', system-ui, sans-serif; margin: 0 0 28px; }
+.site #start h1 { font: 800 clamp(32px, 5vw, 50px)/1.05 'Red Hat Display', system-ui, sans-serif; margin: 0 0 16px; }
+.site #start p { max-width: 46ch; }
+.entry label { display: block; font-weight: 600; margin-bottom: 6px; }
+.site .entry textarea { width: 100%; margin: 0; font-size: 16px; background: #fff; color: #191919; border: 0; }
+.entry textarea::placeholder { color: #6b6b6b; }
+.site .entry button { background: transparent; color: #fff; border-color: #ffffff80; }
+.site .entry button.primary { background: var(--pop); color: #191919; border-color: var(--pop); font-weight: 600; }
+.site #start :focus-visible { outline-color: var(--pop); }
+.site #message { margin: 12px 0 0; background: #fff; color: #191919; border: 0; }
+.site main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 36px 48px; scroll-margin-top: 0; }
+.site section { margin: 0; min-width: 0; }
+.site #source, .site #data { grid-column: 1 / -1; }
+.site #cols { grid-column: 1 / -1; }
+.site main h1 { font: 800 32px/1.1 'Red Hat Display', system-ui, sans-serif; }
+.site h2 { font-size: 19px; }
+.site #chips button, .site .toggle { min-height: 44px; }
+.site #columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 0 32px; }
+.site th button { min-height: 32px; font-size: 13px; }
+.site #rows:focus-visible { outline-offset: -2px; }
+footer { max-width: 1160px; margin: auto; padding: 0 24px 40px; color: var(--soft); font-size: 14px; }
+@media (max-width: 760px) { .wrap, .site main { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 28px 16px; } .site .brand { margin-bottom: 16px; } footer { padding-inline: 16px; } }

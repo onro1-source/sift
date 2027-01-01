@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Sift data analyst</title>
+<meta name="claude:search" content="A data analysis tool that runs in the browser. Type numbers, paste spreadsheet rows or open an Excel, CSV or JSON file, and it lists trends, leaders, odd values and gaps in plain sentences with charts. Has a question box for totals, averages and rankings. Blue header over a white dashboard.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@800&amp;display=swap">
+<link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="site">
+<div id="start">
+  <div class="wrap">
+    <div>
+      <p class="brand">Sift</p>
+      <h1>Paste your numbers. See what stands out.</h1>
+      <p>Sift finds the trends, leaders and odd values in any table, and answers questions about it. Your data stays in this browser.</p>
+    </div>
+    <div class="entry">
+      <label for="paste">Your numbers</label>
+      <textarea id="paste" rows="6" placeholder="Month, Sales&#10;Jan 2026, 120&#10;Feb 2026, 145&#10;Mar 2026, 190"></textarea>
+      <div class="actions">
+        <button id="analyze" class="primary">Analyze</button>
+        <button id="open">Open Excel or CSV</button>
+        <button id="sample">Load sample</button>
+      </div>
+      <input id="file" type="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt,.json" hidden>
+      <p id="message" role="status" hidden></p>
+    </div>
+  </div>
+</div>
+<main id="work" hidden>
+  <section id="source">
+    <select id="tables" aria-label="Table or sheet" hidden></select>
+    <h1 id="name"></h1>
+    <p id="shape" class="quiet"></p>
+    <ul id="notes"></ul>
+  </section>
+
+  <section id="stands">
+    <h2>What stands out</h2>
+    <ol id="findings"></ol>
+  </section>
+
+  <section id="explore">
+    <h2>Ask about it</h2>
+    <form id="askform">
+      <input id="ask" autocomplete="off" aria-label="Ask about this data">
+      <button class="primary">Ask</button>
+    </form>
+    <div id="chips"></div>
+    <div id="controls">
+      <label>Show <select id="agg"></select></label>
+      <label>of <select id="measure"></select></label>
+      <label>by <select id="by"></select></label>
+      <label>only <select id="filter"></select></label>
+    </div>
+    <figure id="chart" aria-live="polite"></figure>
+  </section>
+
+  <section id="cols">
+    <h2>Columns</h2>
+    <div id="columns"></div>
+  </section>
+
+  <section id="data">
+    <h2>Rows</h2>
+    <p id="rowcount" class="quiet"></p>
+    <div id="rows" class="scroll" tabindex="0" role="region" aria-label="Data rows"></div>
+    <div class="actions">
+      <button id="copy">Copy summary</button>
+    </div>
+  </section>
+</main>
+<footer>Findings describe the data. They do not prove causes, so check anything important. The sample sales data is made up.</footer>
+<div id="tip" hidden></div>
+<div id="drop" hidden>Drop the file to analyze it</div>
+<script type="module" src="panel.js"></script>
+<script type="module">
+// Keep typed numbers when a new version of the page loads.
+const hot = window.claude?.hot, box = document.getElementById('paste');
+hot?.snapshot(() => ({ paste: box.value }));
+hot?.ready?.((d) => { if (d?.paste) box.value = d.paste; });
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"name":"sift-build","private":true,"type":"module","scripts":{"build":"esbuild entry.js --bundle --format=esm --platform=browser --target=chrome116 --minify --legal-comments=inline --outfile=../sift/vendor/anthropic.js"},"dependencies":{"@anthropic-ai/sdk":"^1.25.0","esbuild":"^0.28.2","typescript":"^7.1.2"}}

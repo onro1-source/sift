@@ -1,0 +1,34 @@
+const {chromium}=require('playwright'),path=require('path');const assert=require('assert');
+const sse=(msgs)=>msgs.map(m=>`event: ${m.type}\ndata: ${JSON.stringify(m)}\n\n`).join('');
+const reply=(blocks,stop)=>sse([{type:'message_start',message:{id:'msg_1',type:'message',role:'assistant',model:'claude-opus-5-6',content:[],stop_reason:null,stop_sequence:null,usage:{input_tokens:1500,output_tokens:1}}},
+ ...blocks.flatMap((b,index)=>[{type:'content_block_start',index,content_block:b.type==='text'?{type:'text',text:''}:b.type==='thinking'?{type:'thinking',thinking:'',signature:''}:{...b,input:{}}},{type:'content_block_delta',index,delta:b.type==='text'?{type:'text_delta',text:b.text}:b.type==='thinking'?{type:'signature_delta',signature:'sig'}:{type:'input_json_delta',partial_json:JSON.stringify(b.input)}},{type:'content_block_stop',index}]),
+ {type:'message_delta',delta:{stop_reason:stop,stop_sequence:null},usage:{output_tokens:300}},{type:'message_stop'}]);
+(async()=>{const S=process.argv[2],ext=path.join(__dirname,'../sift');
+const c=await chromium.launchPersistentContext('',{channel:'chromium',headless:true,args:[`--disable-extensions-except=${ext}`,`--load-extension=${ext}`],viewport:{width:400,height:900}});
+const sw=c.serviceWorkers()[0]||await c.waitForEvent('serviceworker');const id=sw.url().split('/')[2];
+const p=await c.newPage(),errs=[];p.setDefaultTimeout(5000);p.on('pageerror',e=>errs.push(e.message));
+const bodies=[];let mode='ok',n=0;
+await c.route('https://api.anthropic.com/**',async r=>{const q=r.request();
+ if(q.method()==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});
+ const h={'access-control-allow-origin':'*'};const err=(s,t)=>r.fulfill({status:s,headers:h,contentType:'application/json',body:JSON.stringify({type:'error',error:{type:t,message:t}})});
+ if(q.url().includes('/models/'))return q.headers().authorization==='Bearer good'?r.fulfill({headers:h,json:{id:'claude-opus-5-6',type:'model'}}):err(401,'authentication_error');
+ bodies.push(q.postDataJSON());
+ if(mode==='bad')return err(400,'invalid_request_error');
+ if(mode==='hang')return; 
+ const f=[];const body=n++===0?reply([{type:'thinking'},{type:'tool_use',id:'t1',name:'summarize',input:{measure:'Revenue',calculation:'sum',group_by:'Region',filters:f,show_chart:true}},{type:'tool_use',id:'t2',name:'summarize',input:{measure:'Profit',calculation:'sum',filters:f,show_chart:false}}],'tool_use'):reply([{type:'text',text:'**West** leads with $140,967.\n\n- It makes up 41%\n- <img src=x onerror=alert(1)>'}],'end_turn');
+ return r.fulfill({headers:h,contentType:'text/event-stream',body});});
+await p.goto(`chrome-extension://${id}/panel.html`);await p.click('#sample');await p.waitForSelector('#findings button');
+await p.fill('#ask','why is west good at this');await p.press('#ask','Enter');
+await p.locator('#chat').screenshot({path:S+'/c1.png'});
+await p.fill('#key','nope');await p.click('#savekey');await p.waitForSelector('#keyerror:visible');console.log('bad key:',await p.innerText('#keyerror'));
+await p.fill('#key','good');await p.click('#savekey');await p.waitForSelector('#chatbox:visible').catch(async e=>{console.log('STUCK:',await p.innerText('#keyform'),errs,await p.evaluate(()=>chrome.storage.local.get()));throw e});
+const send=async t=>{await p.fill('#say',t);await p.press('#say','Enter')};const idle=()=>p.waitForFunction(()=>document.querySelector('#send').textContent==='Send');
+await send('Which region leads?');await p.waitForSelector('.claude li b, .claude p b');await idle();
+assert.equal(bodies.length,2);const m=bodies[1].messages;assert.equal(m.length,3);assert.deepEqual(m[1].content.map(b=>b.type),['thinking','tool_use','tool_use']);assert.equal(m[1].content[0].signature,'sig');
+assert.equal(m[2].content.length,2);assert.ok(m[2].content[1].is_error);assert.equal(JSON.parse(m[2].content[0].content).groups[0].group,'West');assert.equal(await p.locator('.claude img').count(),0);
+await p.locator('#chat').screenshot({path:S+'/c2.png'});console.log('cost:',await p.innerText('#cost'));
+mode='bad';await send('again');await idle();console.log('400:',await p.locator('.status').last().innerText());
+mode='hang';await send('slow');await p.waitForTimeout(300);await p.click('#send');await idle();console.log('stop:',await p.locator('.status').last().innerText());
+mode='ok';await send('ok?');await p.waitForTimeout(500);await idle();assert.equal(bodies.at(-1).messages.length,5);assert.equal(bodies.at(-1).messages[4].content,'ok?');
+await p.reload();await p.click('#sample');await p.waitForSelector('#chatbox:visible');await p.click('#forget');await p.waitForSelector('#keyform:visible');
+assert.deepEqual(await p.evaluate(()=>chrome.storage.local.get()),{});console.log('chat OK, errors',errs);await c.close()})().catch(e=>{console.error(e);process.exit(1)});

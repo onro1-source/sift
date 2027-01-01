@@ -1,0 +1,15 @@
+const {chromium}=require('playwright'),path=require('path'),assert=require('assert');const S=process.argv[2],total=+process.argv[3];
+(async()=>{const ext=path.join(__dirname,'../sift');const c=await chromium.launchPersistentContext('',{channel:'chromium',headless:true,args:[`--disable-extensions-except=${ext}`,`--load-extension=${ext}`],viewport:{width:400,height:900}});
+const sw=c.serviceWorkers()[0]||await c.waitForEvent('serviceworker');const p=await c.newPage(),errs=[];p.setDefaultTimeout(15000);p.on('pageerror',e=>errs.push(e.message));
+await p.goto(`chrome-extension://${sw.url().split('/')[2]}/panel.html`);
+const open=async f=>{await p.setInputFiles('#file',S+'/'+f);await p.waitForFunction(()=>!/Opening/.test(document.querySelector('#message').textContent)&&(!document.querySelector('#message').hidden||!document.querySelector('#work').hidden))};
+await open('bad.xlsx');console.log('bad:',await p.innerText('#message'));await open('old.xls');console.log('old:',await p.innerText('#message'));
+await open('t.xlsx');await p.waitForSelector('#findings li');
+console.log(await p.locator('#tables option').allInnerTexts(),await p.innerText('#shape'),'\n'+await p.innerText('#columns'));
+console.log(await p.locator('#rows tr').nth(1).innerText());
+const got=await p.evaluate(async f=>{const {readWorkbook}=await import('./xlsx.js');const E=await import('./engine.js');const b=document.querySelector('#file');const r=await readWorkbook(Uint8Array.from(atob(f),x=>x.charCodeAt(0)).buffer);const d=E.buildDataset(r[0].rows,'x');return{names:r.map(x=>x.title),sum:E.runQuery(d,{measure:'Amount',agg:'sum'}).value,small:r[1].rows}},require('fs').readFileSync(S+'/t.xlsx').toString('base64'));
+assert.deepEqual(got.names,['Orders','Small']);assert.ok(Math.abs(got.sum-total)<.01);console.log('small',JSON.stringify(got.small));
+await p.screenshot({path:S+'/x.png',fullPage:true});
+await p.selectOption('#tables','1');assert.equal(await p.innerText('#shape'),'3 rows, 2 columns');
+const t=Date.now();await p.setInputFiles('#file',S+'/big.xlsx');await p.waitForFunction(()=>document.querySelector('#name').textContent==='big.xlsx');console.log('50k rows ms',Date.now()-t,await p.innerText('#shape'));
+console.log('errors',errs);await c.close()})().catch(e=>{console.error(e);process.exit(1)});

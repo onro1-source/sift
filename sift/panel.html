@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Sift</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<header>
+  <img src="icons/48.png" alt="" width="24" height="24"><strong>Sift</strong>
+  <span class="grow"></span>
+  <button id="scan" class="primary">Read this page</button>
+  <button id="open">Open file</button>
+  <input id="file" type="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt,.json" hidden>
+</header>
+<p id="message" role="status" hidden></p>
+
+<main id="start">
+  <h1>Point it at data.</h1>
+  <p>Go to a page with a table and press <b>Read this page</b>. You can also drop an Excel, CSV or JSON file anywhere here, or type or paste numbers below.</p>
+  <textarea id="paste" rows="4" aria-label="Numbers or spreadsheet rows" placeholder="12, 45, 78 or rows from a spreadsheet"></textarea>
+  <button id="analyze" class="primary">Analyze</button>
+  <button id="sample">Try it with sample sales data</button>
+  <p class="quiet">Your data stays on this computer unless you choose to chat with Claude about it.</p>
+</main>
+
+<main id="work" hidden>
+  <section id="source">
+    <select id="tables" aria-label="Table or sheet" hidden></select>
+    <h1 id="name"></h1>
+    <p id="shape" class="quiet"></p>
+    <ul id="notes"></ul>
+  </section>
+
+  <section>
+    <h2>What stands out</h2>
+    <ol id="findings"></ol>
+  </section>
+
+  <section id="explore">
+    <h2>Ask about it</h2>
+    <form id="askform">
+      <input id="ask" autocomplete="off" aria-label="Ask about this data">
+      <button class="primary">Ask</button>
+    </form>
+    <div id="chips"></div>
+    <div id="controls">
+      <label>Show <select id="agg"></select></label>
+      <label>of <select id="measure"></select></label>
+      <label>by <select id="by"></select></label>
+      <label>only <select id="filter"></select></label>
+    </div>
+    <figure id="chart" aria-live="polite"></figure>
+  </section>
+
+  <section id="chat">
+    <h2>Chat with Claude</h2>
+    <form id="keyform">
+      <p>For open questions like "why did sales drop in May?". This uses your own Anthropic API key, and each answer is billed to it.</p>
+      <p class="quiet">When you send a message, Anthropic receives your question, the column names and summary, and any totals or rows Claude looks up. The key is saved unencrypted in this browser.</p>
+      <label for="key">API key from <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noreferrer">platform.claude.com</a></label>
+      <div class="row"><input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..."><button id="savekey" class="primary">Connect</button></div>
+      <p id="keyerror" role="alert" hidden></p>
+    </form>
+    <div id="chatbox" hidden>
+      <div id="log" aria-live="polite"></div>
+      <form id="chatform" class="row">
+        <textarea id="say" rows="2" aria-label="Message Claude" placeholder="What should I look into first?"></textarea>
+        <button id="send" class="primary">Send</button>
+      </form>
+      <p class="chatfoot quiet"><span id="cost">Sends what Claude looks up to Anthropic.</span> <button id="forget" type="button">Remove key</button></p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Columns</h2>
+    <div id="columns"></div>
+  </section>
+
+  <section>
+    <h2>Rows</h2>
+    <p id="rowcount" class="quiet"></p>
+    <div id="rows" class="scroll" tabindex="0" role="region" aria-label="Data rows"></div>
+    <div class="actions">
+      <button id="copy">Copy summary</button>
+      <button id="csv">Download CSV</button>
+    </div>
+  </section>
+</main>
+<div id="tip" hidden></div>
+<div id="drop" hidden>Drop the file to analyze it</div>
+<script type="module" src="panel.js"></script>
+</body>
+</html>

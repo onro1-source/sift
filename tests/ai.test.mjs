@@ -1,0 +1,13 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
+import * as E from '../sift/engine.js'; import {runTool} from '../sift/ai.js';
+const txt=fs.readFileSync(new URL('../sift/sample.csv',import.meta.url),'utf8');const S=E.buildDataset(E.parseText(txt),'s');
+const recs=txt.trim().split('\n').slice(1).map(r=>{const m=r.match(/^(\d+),([\d-]+),(\w+),([^,]+),(\w+),(\d+),\$([\d.]+),"?\$([\d,.]+)"?,(\d*)$/);return{d:m[2],reg:m[3],p:m[4],u:+m[6],rev:+m[8].replace(/,/g,'')}});
+const base={calculation:'sum',measure:'Revenue',show_chart:false};
+test('filters match an independent sum',()=>{const r=runTool(S,'summarize',{...base,filters:[{column:'region',op:'equals',values:['west','East']},{column:'Date',op:'at_least',values:['2026-07-01']},{column:'Units',op:'less',values:['10']}]});
+ const want=recs.filter(x=>['West','East'].includes(x.reg)&&x.d>='2026-07-01'&&x.u<10);assert.equal(r.out.matching_rows,want.length);assert.ok(Math.abs(r.out.value-want.reduce((a,x)=>a+x.rev,0))<.01);});
+test('groups, limits, rows',()=>{const r=runTool(S,'summarize',{...base,filters:[],group_by:'Product',limit:2,show_chart:true});assert.equal(r.out.groups.length,2);assert.equal(r.out.groups_not_returned,3);assert.equal(r.chart.hidden,3);
+ const g=runTool(S,'get_rows',{columns:['Units'],filters:[],sort_by:'Units',limit:999});assert.equal(g.out.rows.length,50);assert.equal(g.out.rows[0].Units,'90');
+ assert.equal(runTool(S,'describe_spread',{column:'Units',filters:[],show_chart:false}).out.max,90);});
+test('bad input gives readable errors',()=>{const t=(i,re,n='summarize')=>assert.throws(()=>runTool(S,n,i),re);
+ t({...base,filters:[],measure:'Profit'},/no column named/);t({...base,filters:[{column:'Date',op:'greater',values:['soon']}]},/not a date/);t({...base,filters:[{column:'Region',op:'less',values:['a']}]},/holds text/);t({...base},/Missing filters/);t({...base,filters:[],measure:'Region'},/number column/);t({},/no tool/,'nope');t({...base,filters:[{column:'Region',op:'constructor',values:['a']}]},/Each filter/);});
+test('no matches is safe',()=>{const f=[{column:'Region',op:'equals',values:['Mars']}];for(const i of [{...base,group_by:'Date'},{...base,group_by:'Product'},base])runTool(S,'summarize',{...i,filters:f,show_chart:true});runTool(S,'describe_spread',{column:'Units',filters:f,show_chart:true});runTool(S,'compare_columns',{x:'Units',y:'Revenue',filters:f,show_chart:true});});
