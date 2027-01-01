@@ -29,4 +29,4 @@ Sift is free to use, change and share under the [MIT License](LICENSE). Keep the
 
 **Use Sift at your own risk.** It is provided as is, with no warranty. To the extent the law allows, the author is not responsible for any problem, loss or damage that comes from using it, including problems with your computer, browser, files or data, charges on your API account, or decisions based on its results. Results can be wrong, so check anything important. Sift is not financial, legal, medical or other professional advice.
 
-The bundled Anthropic SDK has its own license: [sift/vendor/LICENSE-anthropic-sdk.txt](sift/vendor/LICENSE-anthropic-sdk.txt). Sift is an independent project, not made or endorsed by Anthropic.
+The bundled Anthropic SDK (Apache 2.0) and the packages it uses have their own licenses: [sift/vendor/THIRD-PARTY-LICENSES.txt](sift/vendor/THIRD-PARTY-LICENSES.txt). Sift is an independent project, not made or endorsed by Anthropic.
