@@ -38,3 +38,7 @@ requires 30-day data retention. The key is stored unencrypted in this browser's 
 ## Changing the code
 
 `vendor/anthropic.js` is the official Anthropic SDK, bundled from `build/` with `npm install && npm run build`.
+
+## Disclaimer
+
+Use Sift at your own risk. It comes with no warranty, and the author is not responsible for problems, losses or damage from using it. See [LICENSE](LICENSE).
